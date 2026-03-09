@@ -1,0 +1,166 @@
+{
+  "projectType": "framework",
+  "projectName": "Flask",
+  "projectDescription": "A lightweight WSGI web application framework for building web applications in Python.",
+  "theme": "mint",
+  "primaryColor": "#63717a",
+  "lightColor": "#b3bcc1",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Tutorial",
+            "pages": [
+              "tutorial/introduction",
+              "tutorial/layout",
+              "tutorial/database",
+              "tutorial/views",
+              "tutorial/templates",
+              "tutorial/static",
+              "tutorial/blog",
+              "tutorial/install",
+              "tutorial/tests",
+              "tutorial/deploy"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/application",
+              "concepts/routing",
+              "concepts/request-response",
+              "concepts/templates",
+              "concepts/sessions",
+              "concepts/blueprints",
+              "concepts/application-context",
+              "concepts/request-context"
+            ]
+          },
+          {
+            "group": "Advanced Features",
+            "pages": [
+              "advanced/cli",
+              "advanced/config",
+              "advanced/signals",
+              "advanced/views",
+              "advanced/error-handling",
+              "advanced/logging",
+              "advanced/testing",
+              "advanced/async-await"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/overview",
+              "deployment/wsgi-servers",
+              "deployment/production"
+            ]
+          },
+          {
+            "group": "Extension Development",
+            "pages": [
+              "extensions/overview",
+              "extensions/development",
+              "extensions/popular"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core API",
+            "pages": [
+              "api/application",
+              "api/blueprints",
+              "api/config",
+              "api/contexts"
+            ]
+          },
+          {
+            "group": "Request & Response",
+            "pages": [
+              "api/request",
+              "api/response",
+              "api/sessions"
+            ]
+          },
+          {
+            "group": "Helpers & Utilities",
+            "pages": [
+              "api/helpers",
+              "api/templating",
+              "api/signals",
+              "api/json",
+              "api/cli"
+            ]
+          },
+          {
+            "group": "Views & Routing",
+            "pages": [
+              "api/views",
+              "api/url-routing"
+            ]
+          },
+          {
+            "group": "Testing",
+            "pages": [
+              "api/testing"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Lightweight WSGI web framework",
+    "Built-in development server and debugger",
+    "Integrated Jinja2 templating",
+    "Secure cookie-based sessions",
+    "RESTful request dispatching",
+    "Blueprint system for modular applications",
+    "Comprehensive unit testing support",
+    "Flask CLI for application management",
+    "Signals for decoupled communication",
+    "Extensible architecture with Flask extensions"
+  ],
+  "publicApiSurface": [
+    "Flask",
+    "Blueprint",
+    "request",
+    "session",
+    "g",
+    "current_app",
+    "render_template",
+    "render_template_string",
+    "make_response",
+    "redirect",
+    "url_for",
+    "abort",
+    "jsonify",
+    "flash",
+    "get_flashed_messages",
+    "send_file",
+    "send_from_directory",
+    "Config",
+    "Request",
+    "Response",
+    "after_this_request",
+    "has_request_context",
+    "has_app_context",
+    "copy_current_request_context"
+  ]
+}
