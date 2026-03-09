@@ -1,80 +1,352 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Get started with Flask by building your first web application
 ---
 
-## Get started in three steps
-
-Get your documentation site running locally and make your first customization.
-
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+This guide will walk you through creating your first Flask application. By the end, you'll understand the basics of routing, templates, and running a development server.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+Make sure you have [installed Flask](/installation) before continuing.
 </Note>
+
+## A Minimal Application
+
+A minimal Flask application looks like this:
+
+```python app.py
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route("/")
+def hello():
+    return "Hello, World!"
+```
+
+<Steps>
+  <Step title="Save the code">
+    Save the code above as `app.py` in your project directory.
+  </Step>
+
+  <Step title="Run the application">
+    ```bash
+    flask run
+    ```
+
+    You'll see output like:
+    ```
+    * Running on http://127.0.0.1:5000/ (Press CTRL+C to quit)
+    ```
+  </Step>
+
+  <Step title="View in browser">
+    Open http://127.0.0.1:5000/ in your browser to see "Hello, World!" displayed.
+  </Step>
+</Steps>
+
+### What This Does
+
+1. **`Flask(__name__)`** - Creates an instance of the Flask application. The `__name__` argument helps Flask locate resources like templates and static files.
+
+2. **`@app.route("/")`** - A decorator that tells Flask which URL should trigger the function. In this case, the root URL `/`.
+
+3. **`hello()`** - The view function that returns the response. Flask converts the return value into an HTTP response.
+
+## Routing
+
+Routing maps URLs to Python functions. Flask makes this simple with the `@app.route()` decorator.
+
+### Basic Routes
+
+```python
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route("/")
+def index():
+    return "Index Page"
+
+@app.route("/hello")
+def hello():
+    return "Hello, World!"
+```
+
+### Variable Rules
+
+You can capture values from the URL using variable rules:
+
+```python
+@app.route("/user/<username>")
+def show_user_profile(username):
+    return f"User: {username}"
+
+@app.route("/post/<int:post_id>")
+def show_post(post_id):
+    return f"Post ID: {post_id}"
+```
+
+Supported converters:
+- `string` - Default, accepts any text without slashes
+- `int` - Accepts positive integers
+- `float` - Accepts positive floating point values
+- `path` - Like `string` but also accepts slashes
+- `uuid` - Accepts UUID strings
+
+### HTTP Methods
+
+By default, routes only respond to GET requests. You can handle different HTTP methods:
+
+```python
+from flask import request
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        return "Processing login..."
+    else:
+        return "Login form"
+```
+
+Or use method-specific decorators:
+
+```python
+@app.get("/data")
+def get_data():
+    return "Getting data"
+
+@app.post("/data")
+def post_data():
+    return "Posting data"
+```
+
+## Rendering Templates
+
+Flask uses the Jinja2 template engine to render HTML templates. Templates allow you to separate your presentation logic from your Python code.
+
+### Project Structure
+
+Create a `templates` folder in your project directory:
+
+```
+/myproject
+    app.py
+    /templates
+        base.html
+        index.html
+```
+
+### Base Template
+
+Create a base template that other templates can extend:
+
+```html templates/base.html
+<!doctype html>
+<title>{% block title %}{% endblock %} - Flaskr</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<nav>
+  <h1><a href="{{ url_for('index') }}">My App</a></h1>
+  <ul>
+    <li><a href="{{ url_for('about') }}">About</a></li>
+  </ul>
+</nav>
+<section class="content">
+  <header>
+    {% block header %}{% endblock %}
+  </header>
+  {% for message in get_flashed_messages() %}
+    <div class="flash">{{ message }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</section>
+```
+
+### Child Template
+
+```html templates/index.html
+{% extends 'base.html' %}
+
+{% block header %}
+  <h1>{% block title %}Welcome{% endblock %}</h1>
+{% endblock %}
+
+{% block content %}
+  {% for post in posts %}
+    <article class="post">
+      <header>
+        <div>
+          <h1>{{ post['title'] }}</h1>
+          <div class="about">by {{ post['username'] }} on {{ post['created'].strftime('%Y-%m-%d') }}</div>
+        </div>
+      </header>
+      <p class="body">{{ post['body'] }}</p>
+    </article>
+    {% if not loop.last %}
+      <hr>
+    {% endif %}
+  {% endfor %}
+{% endblock %}
+```
+
+### Rendering Templates in Views
+
+```python
+from flask import Flask, render_template
+
+app = Flask(__name__)
+
+@app.route("/")
+def index():
+    posts = [
+        {"title": "First Post", "username": "John", "created": datetime.now(), "body": "Hello world!"},
+        {"title": "Second Post", "username": "Jane", "created": datetime.now(), "body": "Another post!"}
+    ]
+    return render_template("index.html", posts=posts)
+```
+
+## Request Data
+
+Access data from incoming requests using the `request` object:
+
+```python
+from flask import Flask, request
+
+app = Flask(__name__)
+
+@app.route("/submit", methods=["POST"])
+def submit():
+    # Form data
+    username = request.form["username"]
+    
+    # Query parameters
+    page = request.args.get("page", 1, type=int)
+    
+    # JSON data
+    data = request.get_json()
+    
+    return "Data received"
+```
+
+## URL Building
+
+Use `url_for()` to build URLs for your functions:
+
+```python
+from flask import Flask, url_for, redirect
+
+app = Flask(__name__)
+
+@app.route("/")
+def index():
+    return "Index"
+
+@app.route("/user/<username>")
+def profile(username):
+    return f"Profile: {username}"
+
+@app.route("/redirect-to-profile")
+def redirect_to_profile():
+    # Generates URL like /user/john
+    return redirect(url_for("profile", username="john"))
+```
+
+## Running the Development Server
+
+### Basic Usage
+
+```bash
+flask run
+```
+
+### Enable Debug Mode
+
+Debug mode provides helpful error messages and auto-reloading:
+
+```bash
+flask run --debug
+```
+
+<Warning>
+Never use debug mode in production! It allows arbitrary code execution from the browser.
+</Warning>
+
+### Custom Host and Port
+
+```bash
+flask run --host=0.0.0.0 --port=8080
+```
+
+This makes the server publicly accessible on port 8080.
+
+### Specifying the Application
+
+If your application is not named `app.py` or `wsgi.py`, specify it:
+
+```bash
+flask --app myapp run
+```
+
+For an application factory pattern:
+
+```bash
+flask --app "myapp:create_app()" run
+```
+
+## Application Factory Pattern
+
+For larger applications, use the factory pattern to create your app:
+
+```python myapp/__init__.py
+import os
+from flask import Flask
+
+def create_app(test_config=None):
+    """Create and configure an instance of the Flask application."""
+    app = Flask(__name__, instance_relative_config=True)
+    app.config.from_mapping(
+        # a default secret that should be overridden by instance config
+        SECRET_KEY="dev",
+        DATABASE=os.path.join(app.instance_path, "flaskr.sqlite"),
+    )
+
+    if test_config is None:
+        # load the instance config, if it exists, when not testing
+        app.config.from_pyfile("config.py", silent=True)
+    else:
+        # load the test config if passed in
+        app.config.update(test_config)
+
+    # ensure the instance folder exists
+    os.makedirs(app.instance_path, exist_ok=True)
+
+    @app.route("/hello")
+    def hello():
+        return "Hello, World!"
+
+    return app
+```
+
+Run it with:
+
+```bash
+flask --app myapp run --debug
+```
+
+## Next Steps
+
+You now know the basics of Flask! Here are some topics to explore next:
+
+<CardGroup cols={2}>
+  <Card title="Templates" icon="file-code" href="/concepts/templates">
+    Learn more about Jinja2 templating
+  </Card>
+  <Card title="Tutorial" icon="book" href="/tutorial/introduction">
+    Build a complete blog application
+  </Card>
+  <Card title="Blueprints" icon="sitemap" href="/concepts/blueprints">
+    Organize your application structure
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/application">
+    Explore the complete Flask API
+  </Card>
+</CardGroup>

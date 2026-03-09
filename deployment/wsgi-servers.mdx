@@ -1,0 +1,502 @@
+---
+title: WSGI Servers
+description: Configure and deploy Flask applications with Gunicorn, uWSGI, Waitress, and other production WSGI servers
+---
+
+## Overview
+
+WSGI (Web Server Gateway Interface) servers are essential for running Flask applications in production. This guide covers the most popular WSGI servers and their configurations.
+
+<Warning>
+  Never use Flask's built-in development server (`flask run`) in production. It's not designed to be secure, stable, or efficient.
+</Warning>
+
+## Gunicorn
+
+[Gunicorn](https://gunicorn.org/) (Green Unicorn) is a pure Python WSGI server that's simple to configure and widely used in production.
+
+### Features
+
+- Pure Python implementation (easy installation)
+- Simple configuration
+- Multiple worker types for performance tuning
+- Built-in async support with gevent
+- Integrates easily with hosting platforms
+- **Does not support Windows** (but works on WSL)
+
+### Installation
+
+Create a virtual environment and install Gunicorn:
+
+```bash
+cd myapp
+python -m venv .venv
+source .venv/bin/activate  # On Windows WSL: source .venv/bin/activate
+pip install .  # Install your application
+pip install gunicorn
+```
+
+### Basic Usage
+
+The syntax for running Gunicorn is `{module_import}:{app_variable}`:
+
+```bash
+# If you have: from myapp import app
+gunicorn -w 4 'myapp:app'
+
+# If you use the app factory pattern: from myapp import create_app
+gunicorn -w 4 'myapp:create_app()'
+```
+
+**Output:**
+```
+Starting gunicorn 20.1.0
+Listening at: http://127.0.0.1:8000 (12345)
+Using worker: sync
+Booting worker with pid: 12346
+Booting worker with pid: 12347
+Booting worker with pid: 12348
+Booting worker with pid: 12349
+```
+
+### Configuration Options
+
+**Worker Processes**
+
+The `-w` or `--workers` option specifies the number of worker processes:
+
+```bash
+gunicorn -w 4 'myapp:app'
+```
+
+Recommended starting value: `(CPU cores * 2) + 1`
+
+**Binding Address**
+
+<Warning>
+  Don't bind to `0.0.0.0` when using a reverse proxy, as it would allow bypassing the proxy.
+</Warning>
+
+```bash
+# Local only (default)
+gunicorn -w 4 'myapp:app'
+
+# Bind to all interfaces (only without reverse proxy)
+gunicorn -w 4 -b 0.0.0.0:8000 'myapp:app'
+
+# Custom host and port
+gunicorn -w 4 -b 127.0.0.1:5000 'myapp:app'
+```
+
+**Access Logs**
+
+```bash
+# Show access logs on stdout
+gunicorn -w 4 --access-logfile=- 'myapp:app'
+
+# Write access logs to file
+gunicorn -w 4 --access-logfile=/var/log/gunicorn/access.log 'myapp:app'
+```
+
+### Async Workers with gevent
+
+For applications with many concurrent, long-running connections:
+
+```bash
+pip install gunicorn gevent
+gunicorn -k gevent -w 4 'myapp:app'
+```
+
+<Info>
+  Requires `greenlet>=1.0`. When using PyPy, requires `PyPy>=7.3.7`.
+</Info>
+
+**Output:**
+```
+Starting gunicorn 20.1.0
+Listening at: http://127.0.0.1:8000 (12345)
+Using worker: gevent
+Booting worker with pid: 12346
+```
+
+### Configuration File
+
+Create `gunicorn.conf.py` for more complex configurations:
+
+```python
+# gunicorn.conf.py
+import multiprocessing
+
+bind = "127.0.0.1:8000"
+workers = multiprocessing.cpu_count() * 2 + 1
+worker_class = "sync"
+worker_connections = 1000
+max_requests = 1000
+max_requests_jitter = 50
+timeout = 30
+keepalive = 2
+
+# Logging
+accesslog = "-"
+errorlog = "-"
+loglevel = "info"
+
+# Security
+limit_request_line = 4096
+limit_request_fields = 100
+limit_request_field_size = 8190
+```
+
+Run with:
+```bash
+gunicorn -c gunicorn.conf.py 'myapp:app'
+```
+
+## uWSGI
+
+[uWSGI](https://uwsgi-docs.readthedocs.io/) is a fast, compiled server suite with extensive configuration options.
+
+### Features
+
+- High performance (compiled C program)
+- Extensive feature set
+- Multiple protocols support
+- Built-in caching
+- **Complex configuration**
+- **Does not support Windows** (but works on WSL)
+- May require compiler for installation
+
+### Installation
+
+**Option 1: Pre-compiled wheels (no SSL)**
+
+```bash
+cd myapp
+python -m venv .venv
+source .venv/bin/activate
+pip install .  # Install your application
+pip install pyuwsgi
+```
+
+**Option 2: Compiled with SSL support**
+
+```bash
+pip install uwsgi
+
+# Or force compilation of pyuwsgi
+pip install --no-binary pyuwsgi pyuwsgi
+```
+
+### Basic Usage
+
+**Direct application import:**
+
+```bash
+uwsgi --http 127.0.0.1:8000 --master -p 4 -w myapp:app
+```
+
+**Output:**
+```
+*** Starting uWSGI 2.0.20 (64bit) on [date] ***
+*** Operational MODE: preforking ***
+mounting myapp:app on /
+spawned uWSGI master process (pid: 12345)
+spawned uWSGI worker 1 (pid: 12346, cores: 1)
+spawned uWSGI worker 2 (pid: 12347, cores: 1)
+spawned uWSGI worker 3 (pid: 12348, cores: 1)
+spawned uWSGI worker 4 (pid: 12349, cores: 1)
+spawned uWSGI http 1 (pid: 12350)
+```
+
+**Using app factory pattern:**
+
+Create a `wsgi.py` file:
+
+```python
+# wsgi.py
+from myapp import create_app
+
+app = create_app()
+```
+
+Then run:
+```bash
+uwsgi --http 127.0.0.1:8000 --master -p 4 -w wsgi:app
+```
+
+### Configuration Options
+
+- `--http` - Start HTTP server at specified address
+- `--master` - Enable master process
+- `-p` or `--processes` - Number of worker processes
+- `-w` - Module and application to load
+
+**Binding externally:**
+
+```bash
+uwsgi --http 0.0.0.0:8000 --master -p 4 -w wsgi:app
+```
+
+### INI Configuration File
+
+Create `uwsgi.ini` for persistent configuration:
+
+```ini
+[uwsgi]
+# Application
+module = wsgi:app
+
+# Master process
+master = true
+processes = 4
+threads = 2
+
+# Socket
+http = 127.0.0.1:8000
+# Or use socket for nginx integration
+# socket = /tmp/myapp.sock
+# chmod-socket = 660
+
+# Performance
+max-requests = 1000
+vacuum = true
+die-on-term = true
+
+# Logging
+logto = /var/log/uwsgi/myapp.log
+```
+
+Run with:
+```bash
+uwsgi --ini uwsgi.ini
+```
+
+### Async with gevent
+
+```bash
+pip install uwsgi gevent
+uwsgi --http 127.0.0.1:8000 --master --gevent 100 -w wsgi:app
+```
+
+**Output:**
+```
+*** Starting uWSGI 2.0.20 (64bit) on [date] ***
+*** Operational MODE: async ***
+spawned uWSGI master process (pid: 12345)
+spawned uWSGI worker 1 (pid: 12346, cores: 100)
+*** running gevent loop engine ***
+```
+
+### Integration with Nginx
+
+uWSGI has optimized integration with Nginx using the uwsgi protocol:
+
+```ini
+[uwsgi]
+module = wsgi:app
+master = true
+processes = 4
+socket = /tmp/myapp.sock
+chmod-socket = 660
+vacuum = true
+```
+
+Nginx configuration:
+```nginx
+location / {
+    include uwsgi_params;
+    uwsgi_pass unix:/tmp/myapp.sock;
+}
+```
+
+## Waitress
+
+[Waitress](https://docs.pylonsproject.org/projects/waitress/) is a pure Python WSGI server that's easy to configure and supports Windows.
+
+### Features
+
+- Pure Python (easy installation)
+- **Windows support**
+- Easy configuration
+- Single process with multiple threads
+- No streaming request support (buffers full request)
+
+### Installation
+
+```bash
+cd myapp
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+pip install .  # Install your application
+pip install waitress
+```
+
+### Basic Usage
+
+The syntax is `{module}:{app}`:
+
+```bash
+# Direct application
+waitress-serve --host 127.0.0.1 myapp:app
+
+# App factory pattern
+waitress-serve --host 127.0.0.1 --call myapp:create_app
+```
+
+**Output:**
+```
+Serving on http://127.0.0.1:8080
+```
+
+### Configuration Options
+
+```bash
+# Custom port
+waitress-serve --host 127.0.0.1 --port 5000 myapp:app
+
+# Bind to all interfaces
+waitress-serve myapp:app
+
+# Threads
+waitress-serve --threads 6 myapp:app
+```
+
+### Python Configuration
+
+For more control, use the Python API:
+
+```python
+# serve.py
+from waitress import serve
+from myapp import create_app
+
+app = create_app()
+
+if __name__ == '__main__':
+    serve(app, host='127.0.0.1', port=8080, threads=6)
+```
+
+Run with:
+```bash
+python serve.py
+```
+
+## mod_wsgi
+
+[mod_wsgi](https://modwsgi.readthedocs.io/) integrates directly with Apache httpd server.
+
+### Features
+
+- Tight Apache integration
+- Windows support
+- No separate reverse proxy needed
+- Requires compiler and Apache development headers
+
+### Installation
+
+```bash
+pip install mod_wsgi
+```
+
+<Info>
+  Installation requires Apache httpd and development headers. On Ubuntu/Debian: `sudo apt-get install apache2-dev`
+</Info>
+
+### Running with mod_wsgi-express
+
+Create `wsgi.py` with an `application` variable:
+
+```python
+# wsgi.py
+from myapp import create_app
+
+application = create_app()
+```
+
+Run the server:
+```bash
+mod_wsgi-express start-server wsgi.py --processes 4
+```
+
+### Binding to Privileged Ports
+
+Unlike other WSGI servers, mod_wsgi can run as root and drop privileges:
+
+```bash
+sudo /home/myuser/.venv/bin/mod_wsgi-express start-server \
+    /home/myuser/wsgi.py \
+    --user myuser --group myuser --port 80 --processes 4
+```
+
+## Comparison Table
+
+| Feature | Gunicorn | uWSGI | Waitress | mod_wsgi |
+|---------|----------|-------|----------|----------|
+| **Platform** | Unix/Linux | Unix/Linux | Cross-platform | Cross-platform |
+| **Installation** | Easy | Moderate | Easy | Complex |
+| **Performance** | Good | Excellent | Good | Good |
+| **Configuration** | Simple | Complex | Simple | Moderate |
+| **Worker Types** | Sync, Async | Sync, Async, Threaded | Threaded | Sync, Threaded |
+| **Best For** | General production | High-performance | Windows, simple apps | Apache infrastructure |
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Choose the Right Worker Count">
+    Start with `(CPU cores * 2) + 1` workers and adjust based on your application's characteristics:
+    
+    - **CPU-bound**: Use fewer workers (1-2 per core)
+    - **I/O-bound**: Use more workers or async workers
+    - **Mixed**: Start with the formula above
+    
+    Monitor memory usage as each worker consumes memory.
+  </Accordion>
+  
+  <Accordion title="Use Timeouts">
+    Set appropriate timeouts to prevent workers from hanging:
+    
+    ```bash
+    # Gunicorn
+    gunicorn --timeout 30 'myapp:app'
+    
+    # uWSGI
+    uwsgi --http-timeout 30 -w wsgi:app
+    ```
+  </Accordion>
+  
+  <Accordion title="Enable Access Logging">
+    Enable access logs for monitoring and debugging:
+    
+    ```bash
+    # Gunicorn
+    gunicorn --access-logfile=/var/log/gunicorn/access.log 'myapp:app'
+    
+    # uWSGI
+    uwsgi --logto=/var/log/uwsgi/myapp.log -w wsgi:app
+    ```
+  </Accordion>
+  
+  <Accordion title="Graceful Reloads">
+    Use graceful reloads to deploy updates without downtime:
+    
+    ```bash
+    # Gunicorn
+    kill -HUP <master_pid>
+    
+    # uWSGI
+    uwsgi --reload /tmp/myapp.pid
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Production Configuration" icon="gear" href="/deployment/production">
+    Learn production best practices, security, and monitoring
+  </Card>
+  
+  <Card title="Deployment Overview" icon="book" href="/deployment/overview">
+    Return to the deployment overview
+  </Card>
+</CardGroup>

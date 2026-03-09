@@ -1,0 +1,226 @@
+---
+title: Make the Project Installable
+description: Package your Flask application for distribution and installation
+---
+
+Making your project installable means you can build a distribution file and install it in another environment, just like you installed Flask. This makes deploying your project the same as installing any other library.
+
+## Benefits of Making Your Project Installable
+
+Installing comes with several benefits:
+
+1. **Import from anywhere** - Python and Flask can use the `flaskr` package no matter where you run from, not just from your project's directory
+
+2. **Dependency management** - You can manage your project's dependencies just like other packages do, so `pip install yourproject.whl` installs them
+
+3. **Test isolation** - Test tools can isolate your test environment from your development environment
+
+<Note>
+This is being introduced late in the tutorial, but in your future projects you should always start with this.
+</Note>
+
+## Describe the Project
+
+<Steps>
+  <Step title="Create pyproject.toml">
+    The `pyproject.toml` file describes your project and how to build it.
+
+    Create `pyproject.toml` in the project root:
+
+    ```toml pyproject.toml
+    [project]
+    name = "flaskr"
+    version = "1.0.0"
+    description = "The basic blog app built in the Flask tutorial."
+    dependencies = [
+        "flask",
+    ]
+
+    [build-system]
+    requires = ["flit_core<4"]
+    build-backend = "flit_core.buildapi"
+    ```
+
+    **Configuration breakdown:**
+    - `name` - The package name that will be used when installing
+    - `version` - The current version of your application
+    - `description` - A brief description of what your application does
+    - `dependencies` - List of packages your project needs (Flask in this case)
+    - `build-system` - Specifies how to build the distribution file
+  </Step>
+
+  <Step title="Add test configuration (optional)">
+    You can add configuration for pytest and coverage tools:
+
+    ```toml pyproject.toml
+    [project.optional-dependencies]
+    test = ["pytest", "coverage"]
+
+    [tool.pytest.ini_options]
+    testpaths = ["tests"]
+
+    [tool.coverage.run]
+    branch = true
+    source = ["flaskr"]
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+See the official [Python Packaging tutorial](https://packaging.python.org/tutorials/packaging-projects/) for more explanation of the files and options used.
+</Tip>
+
+## Install the Project
+
+<Steps>
+  <Step title="Install in editable mode">
+    Use `pip` to install your project in the virtual environment:
+
+    ```bash
+    pip install -e .
+    ```
+
+    This tells pip to find `pyproject.toml` in the current directory and install the project in **editable** or **development** mode.
+
+    Editable mode means that as you make changes to your local code, you'll only need to re-install if you change the metadata about the project, such as its dependencies.
+  </Step>
+
+  <Step title="Verify the installation">
+    You can observe that the project is now installed with `pip list`:
+
+    ```bash
+    pip list
+    ```
+
+    Output:
+    ```
+    Package        Version   Location
+    -------------- --------- ----------------------------------
+    click          8.1.7
+    Flask          3.0.0
+    flaskr         1.0.0     /home/user/Projects/flask-tutorial
+    itsdangerous   2.1.2
+    Jinja2         3.1.2
+    MarkupSafe     2.1.3
+    pip            23.3.1
+    Werkzeug       3.0.1
+    ```
+  </Step>
+</Steps>
+
+## Running the Application
+
+Nothing changes from how you've been running your project so far:
+
+```bash
+flask --app flaskr run --debug
+```
+
+However, you can now call it from anywhere, not just the `flask-tutorial` directory.
+
+## Building a Distribution File
+
+When you want to deploy your application elsewhere, you build a **wheel** (`.whl`) file:
+
+<Steps>
+  <Step title="Install build tool">
+    ```bash
+    pip install build
+    ```
+  </Step>
+
+  <Step title="Build the wheel">
+    ```bash
+    python -m build --wheel
+    ```
+
+    This creates a file in `dist/flaskr-1.0.0-py3-none-any.whl`.
+  </Step>
+</Steps>
+
+The file name format is:
+```
+{project name}-{version}-{python tag}-{abi tag}-{platform tag}
+```
+
+## Installing on Another Machine
+
+<Steps>
+  <Step title="Copy the wheel file">
+    Copy `dist/flaskr-1.0.0-py3-none-any.whl` to another machine.
+  </Step>
+
+  <Step title="Set up virtual environment">
+    On the other machine, create a new virtual environment:
+
+    ```bash
+    python -m venv .venv
+    source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+    ```
+  </Step>
+
+  <Step title="Install the wheel">
+    ```bash
+    pip install flaskr-1.0.0-py3-none-any.whl
+    ```
+
+    Pip will install your project along with its dependencies.
+  </Step>
+
+  <Step title="Initialize the database">
+    Since this is a different machine, you need to run `init-db` again:
+
+    ```bash
+    flask --app flaskr init-db
+    ```
+  </Step>
+
+  <Step title="Run the application">
+    ```bash
+    flask --app flaskr run
+    ```
+  </Step>
+</Steps>
+
+## Instance Folder Location
+
+When Flask detects that it's installed (not in editable mode), it uses a different directory for the instance folder:
+
+- **Development (editable)**: `flask-tutorial/instance/`
+- **Installed**: `.venv/var/flaskr-instance/`
+
+This keeps configuration and database files separate from your code.
+
+## Project Structure Summary
+
+Your final installable project structure:
+
+```
+flask-tutorial/
+├── flaskr/
+│   ├── __init__.py
+│   ├── auth.py
+│   ├── blog.py
+│   ├── db.py
+│   ├── schema.sql
+│   ├── static/
+│   │   └── style.css
+│   └── templates/
+│       ├── base.html
+│       ├── auth/
+│       │   ├── login.html
+│       │   └── register.html
+│       └── blog/
+│           ├── create.html
+│           ├── index.html
+│           └── update.html
+├── tests/
+│   └── ...
+├── .venv/
+├── pyproject.toml
+└── README.md
+```
+
+<Note>
+Now your application is properly packaged and can be installed on any system with Python. The next step is to add comprehensive tests.
+</Note>

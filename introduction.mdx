@@ -1,0 +1,181 @@
+---
+title: Introduction to Flask
+description: A lightweight WSGI web application framework for building web applications in Python
+---
+
+<div style={{
+  background: 'linear-gradient(135deg, #63717a 0%, #b3bcc1 100%)',
+  padding: '4rem 2rem',
+  borderRadius: '8px',
+  marginBottom: '3rem',
+  color: '#ffffff'
+}}>
+  <div style={{ maxWidth: '800px', margin: '0 auto' }}>
+    <h1 style={{ 
+      fontSize: '3rem', 
+      fontWeight: '700', 
+      marginBottom: '1rem',
+      color: '#ffffff'
+    }}>
+      Flask
+    </h1>
+    <p style={{ 
+      fontSize: '1.25rem', 
+      marginBottom: '2rem',
+      color: '#ffffff',
+      opacity: 0.95
+    }}>
+      A lightweight WSGI web application framework for building web applications in Python
+    </p>
+    <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+      <a 
+        href="/quickstart" 
+        style={{
+          background: '#008CBA',
+          color: '#ffffff',
+          padding: '0.75rem 1.5rem',
+          borderRadius: '4px',
+          textDecoration: 'none',
+          fontWeight: '600'
+        }}
+      >
+        Get Started
+      </a>
+      <a 
+        href="https://github.com/pallets/flask" 
+        style={{
+          background: 'transparent',
+          color: '#ffffff',
+          padding: '0.75rem 1.5rem',
+          borderRadius: '4px',
+          textDecoration: 'none',
+          fontWeight: '600',
+          border: '2px solid #ffffff'
+        }}
+      >
+        View on GitHub
+      </a>
+    </div>
+  </div>
+</div>
+
+## What is Flask?
+
+Flask is a micro web framework written in Python. It is designed to make getting started quick and easy, with the ability to scale up to complex applications. It began as a simple wrapper around [Werkzeug](https://werkzeug.palletsprojects.com/) and [Jinja](https://jinja.palletsprojects.com/), and has become one of the most popular Python web application frameworks.
+
+Flask offers suggestions, but doesn't enforce any dependencies or project layout. It is up to the developer to choose the tools and libraries they want to use. There are many extensions provided by the community that make adding new functionality easy.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get up and running with Flask in minutes
+  </Card>
+  <Card title="Tutorial" icon="book" href="/tutorial/introduction">
+    Learn Flask by building a complete blog application
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/application">
+    Comprehensive API documentation
+  </Card>
+  <Card title="Extensions" icon="puzzle-piece" href="/extensions/overview">
+    Extend Flask with community packages
+  </Card>
+</CardGroup>
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Lightweight & Flexible" icon="feather">
+    Flask is lightweight by design, giving you the flexibility to choose your tools and libraries without imposing dependencies or project structure.
+  </Card>
+  <Card title="Built-in Dev Server" icon="server">
+    Includes a development server and debugger with automatic reloading, making development fast and efficient.
+  </Card>
+  <Card title="Jinja2 Templating" icon="file-code">
+    Integrated Jinja2 templating engine for building dynamic web pages with powerful template inheritance and filters.
+  </Card>
+  <Card title="RESTful Routing" icon="route">
+    Clean and intuitive URL routing with support for RESTful request dispatching and URL parameters.
+  </Card>
+  <Card title="Secure Sessions" icon="lock">
+    Cookie-based user sessions with secure signing to protect against tampering.
+  </Card>
+  <Card title="Blueprints" icon="sitemap">
+    Organize your application into reusable components with blueprints for better code structure.
+  </Card>
+  <Card title="Testing Support" icon="flask">
+    Comprehensive testing utilities for unit and integration tests to ensure your application works correctly.
+  </Card>
+  <Card title="Extensible" icon="plug">
+    Rich ecosystem of extensions for database integration, authentication, form validation, and more.
+  </Card>
+</CardGroup>
+
+## A Simple Example
+
+Here's a minimal Flask application to get you started:
+
+```python app.py
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route("/")
+def hello():
+    return "Hello, World!"
+```
+
+Run the application:
+
+```bash
+flask run
+```
+
+Your application will be available at `http://127.0.0.1:5000/`
+
+## Why Choose Flask?
+
+<AccordionGroup>
+  <Accordion title="Simplicity and Minimalism">
+    Flask follows a minimalist philosophy, providing only the essential tools you need to build web applications. This makes it easy to learn and understand, especially for developers new to web frameworks.
+  </Accordion>
+  
+  <Accordion title="Flexibility">
+    Unlike opinionated frameworks, Flask doesn't force you into a specific project structure or require particular tools. You have complete freedom to organize your code and choose the libraries that best fit your needs.
+  </Accordion>
+  
+  <Accordion title="Scalability">
+    While Flask starts simple, it's designed to scale. You can build everything from small prototypes to large, complex applications. The blueprint system helps you organize large codebases into manageable components.
+  </Accordion>
+  
+  <Accordion title="Active Community">
+    Flask has a vibrant community that creates and maintains hundreds of extensions. Whether you need database integration, authentication, or API tools, there's likely an extension for it.
+  </Accordion>
+  
+  <Accordion title="Well-Documented">
+    Flask has comprehensive documentation and countless tutorials, making it easy to find help and learn best practices.
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install Flask and set up your development environment
+  </Card>
+  <Card title="Quickstart" icon="bolt" href="/quickstart">
+    Build your first Flask application
+  </Card>
+  <Card title="Tutorial" icon="graduation-cap" href="/tutorial/introduction">
+    Follow a step-by-step tutorial to build a blog
+  </Card>
+</CardGroup>
+
+## Community and Support
+
+<CardGroup cols={2}>
+  <Card title="GitHub Repository" icon="github" href="https://github.com/pallets/flask">
+    View source code, report issues, and contribute
+  </Card>
+  <Card title="Discord Community" icon="discord" href="https://discord.gg/pallets">
+    Join the Pallets Discord server for help and discussions
+  </Card>
+</CardGroup>

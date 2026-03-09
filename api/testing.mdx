@@ -1,0 +1,477 @@
+---
+title: Testing
+description: API reference for Flask's testing utilities
+---
+
+Flask provides testing utilities to help you test your application. These tools allow you to make requests to your application and inspect responses without running a server.
+
+## FlaskClient
+
+A test client for making requests to your Flask application. Works like a regular Werkzeug test client, with additional behavior for Flask.
+
+```python
+app = Flask(__name__)
+app.testing = True
+
+with app.test_client() as client:
+    response = client.get("/")
+    assert response.status_code == 200
+```
+
+### Creating a Test Client
+
+Use `app.test_client()` to create a test client:
+
+```python
+def test_client(
+    use_cookies: bool = True,
+    **kwargs: Any
+) -> FlaskClient
+```
+
+<ParamField path="use_cookies" type="bool" default="True">
+  Whether the client should handle cookies. Set to `False` to disable cookie handling.
+</ParamField>
+
+<ParamField path="kwargs" type="Any">
+  Additional keyword arguments passed to the `FlaskClient` constructor. Useful when using a custom test client class.
+</ParamField>
+
+**Returns:** A `FlaskClient` instance.
+
+### Making Requests
+
+#### open
+
+```python
+def open(
+    *args: Any,
+    buffered: bool = False,
+    follow_redirects: bool = False,
+    **kwargs: Any,
+) -> TestResponse
+```
+
+Make a request to the application. This is the main method used by all HTTP method helpers.
+
+<ParamField path="args" type="Any">
+  Can be a URL path, an `EnvironBuilder`, a WSGI environment dict, or a `Request` object.
+</ParamField>
+
+<ParamField path="buffered" type="bool" default="False">
+  Whether to buffer the response data.
+</ParamField>
+
+<ParamField path="follow_redirects" type="bool" default="False">
+  Whether to follow HTTP redirects automatically.
+</ParamField>
+
+<ParamField path="kwargs" type="Any">
+  Additional arguments to build the request:
+  - `method`: HTTP method (GET, POST, etc.)
+  - `data`: Request body data
+  - `query_string`: URL query parameters
+  - `headers`: Request headers
+  - `json`: JSON data (sets content-type automatically)
+  - `content_type`: Content-Type header
+</ParamField>
+
+**Returns:** A `TestResponse` object.
+
+### HTTP Method Helpers
+
+Convenience methods for common HTTP methods:
+
+```python
+response = client.get("/")
+response = client.post("/login", data={"username": "test"})
+response = client.put("/api/users/1", json={"name": "Updated"})
+response = client.delete("/api/users/1")
+response = client.patch("/api/users/1", json={"name": "Patched"})
+```
+
+All methods support the same parameters as `open()`.
+
+### Session Management
+
+#### session_transaction
+
+```python
+@contextmanager
+def session_transaction(
+    *args: Any,
+    **kwargs: Any
+) -> Iterator[SessionMixin]
+```
+
+Modify the session in a test context. Changes are saved when the context exits.
+
+```python
+with client.session_transaction() as session:
+    session["user_id"] = 1
+
+# Session is now saved, subsequent requests will see user_id
+response = client.get("/profile")
+```
+
+<ParamField path="args" type="Any">
+  Arguments passed to `test_request_context()`.
+</ParamField>
+
+<ParamField path="kwargs" type="Any">
+  Keyword arguments passed to `test_request_context()`.
+</ParamField>
+
+**Returns:** A context manager that yields the session object.
+
+**Raises:** TypeError if cookies are disabled.
+
+### Context Preservation
+
+Use the client as a context manager to preserve the request context:
+
+```python
+with app.test_client() as client:
+    response = client.get("/")
+    # Context is preserved, can access request, session, g, etc.
+    assert request.path == "/"
+```
+
+### Attributes
+
+<ParamField path="environ_base" type="dict">
+  Default environment variables for all requests. Set after creating the client:
+  
+  ```python
+  client = app.test_client()
+  client.environ_base["REMOTE_ADDR"] = "192.168.1.1"
+  ```
+  
+  Default values:
+  - `REMOTE_ADDR`: `"127.0.0.1"`
+  - `HTTP_USER_AGENT`: `"Werkzeug/{version}"`
+</ParamField>
+
+<ParamField path="preserve_context" type="bool">
+  Whether to preserve the request context. Automatically set to `True` when using the client as a context manager.
+</ParamField>
+
+### Version History
+
+<Note>
+  - Changed in version 0.12: `app.test_client()` includes preset default environment, which can be set after instantiation in `client.environ_base`.
+  - Changed in version 0.4: Added support for `with` block usage.
+</Note>
+
+## FlaskCliRunner
+
+A CLI runner for testing Flask CLI commands. Based on Click's `CliRunner`.
+
+```python
+runner = app.test_cli_runner()
+result = runner.invoke(args=["routes"])
+assert result.exit_code == 0
+```
+
+### Creating a CLI Runner
+
+Use `app.test_cli_runner()` to create a CLI runner:
+
+```python
+def test_cli_runner(**kwargs: Any) -> FlaskCliRunner
+```
+
+<ParamField path="kwargs" type="Any">
+  Keyword arguments passed to Click's `CliRunner` constructor.
+</ParamField>
+
+**Returns:** A `FlaskCliRunner` instance.
+
+### Running Commands
+
+#### invoke
+
+```python
+def invoke(
+    cli: Any = None,
+    args: Any = None,
+    **kwargs: Any
+) -> Result
+```
+
+Invoke a CLI command in an isolated environment.
+
+<ParamField path="cli" type="Any" default="None">
+  Command object to invoke. Defaults to the app's `cli` group.
+</ParamField>
+
+<ParamField path="args" type="list[str] | str" default="None">
+  List of strings to invoke the command with, or a single string that will be split.
+  
+  ```python
+  # List format
+  result = runner.invoke(args=["routes", "--sort", "endpoint"])
+  
+  # String format  
+  result = runner.invoke(args="routes --sort endpoint")
+  ```
+</ParamField>
+
+<ParamField path="kwargs" type="Any">
+  Additional keyword arguments:
+  - `input`: Input string for interactive commands
+  - `env`: Environment variables dict
+  - `catch_exceptions`: Whether to catch exceptions (default: True)
+  - `color`: Whether to use ANSI colors
+  - `mix_stderr`: Whether to mix stderr into stdout
+</ParamField>
+
+**Returns:** A Click `Result` object with:
+- `exit_code`: The command's exit code
+- `output`: The command's output
+- `exception`: The exception raised (if any)
+- `exc_info`: Exception info tuple
+
+If the `obj` argument is not given, passes an instance of `flask.cli.ScriptInfo` that knows how to load the Flask app being tested.
+
+### Version History
+
+<Note>Added in version 1.0</Note>
+
+## EnvironBuilder
+
+A helper for building WSGI environments with defaults from the Flask application.
+
+```python
+from flask.testing import EnvironBuilder
+
+builder = EnvironBuilder(
+    app=app,
+    path="/api/users",
+    method="POST",
+    json={"name": "John"}
+)
+env = builder.get_environ()
+```
+
+### Constructor
+
+```python
+def __init__(
+    app: Flask,
+    path: str = "/",
+    base_url: str | None = None,
+    subdomain: str | None = None,
+    url_scheme: str | None = None,
+    *args: Any,
+    **kwargs: Any,
+) -> None
+```
+
+<ParamField path="app" type="Flask" required>
+  The Flask application to configure the environment from.
+</ParamField>
+
+<ParamField path="path" type="str" default="/">
+  URL path being requested.
+</ParamField>
+
+<ParamField path="base_url" type="str | None" default="None">
+  Base URL where the app is being served, which `path` is relative to. If not given, built from `PREFERRED_URL_SCHEME`, `subdomain`, `SERVER_NAME`, and `APPLICATION_ROOT`.
+</ParamField>
+
+<ParamField path="subdomain" type="str | None" default="None">
+  Subdomain name to append to `SERVER_NAME`. Cannot be used with `base_url`.
+</ParamField>
+
+<ParamField path="url_scheme" type="str | None" default="None">
+  Scheme to use instead of `PREFERRED_URL_SCHEME`. Cannot be used with `base_url`.
+</ParamField>
+
+<ParamField path="args" type="Any">
+  Additional positional arguments passed to `werkzeug.test.EnvironBuilder`.
+</ParamField>
+
+<ParamField path="kwargs" type="Any">
+  Additional keyword arguments passed to `werkzeug.test.EnvironBuilder`:
+  - `method`: HTTP method
+  - `data`: Request body
+  - `query_string`: URL query parameters  
+  - `headers`: Request headers
+  - `json`: JSON data to serialize
+</ParamField>
+
+### Methods
+
+#### json_dumps
+
+```python
+def json_dumps(obj: Any, **kwargs: Any) -> str
+```
+
+Serialize `obj` to a JSON-formatted string using the app's JSON configuration.
+
+<ParamField path="obj" type="Any" required>
+  The object to serialize.
+</ParamField>
+
+<ParamField path="kwargs" type="Any">
+  Additional arguments passed to the JSON encoder.
+</ParamField>
+
+**Returns:** A JSON string.
+
+## Testing Examples
+
+### Basic Testing
+
+```python
+import pytest
+from myapp import create_app
+
+@pytest.fixture
+def app():
+    app = create_app()
+    app.config["TESTING"] = True
+    return app
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
+def test_index(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert b"Welcome" in response.data
+
+def test_post_data(client):
+    response = client.post("/login", data={
+        "username": "test",
+        "password": "secret"
+    })
+    assert response.status_code == 302
+```
+
+### Testing JSON APIs
+
+```python
+def test_json_api(client):
+    # POST JSON
+    response = client.post("/api/users", json={
+        "name": "John",
+        "email": "john@example.com"
+    })
+    assert response.status_code == 201
+    data = response.get_json()
+    assert data["name"] == "John"
+    
+    # GET JSON
+    response = client.get("/api/users/1")
+    assert response.status_code == 200
+    assert response.content_type == "application/json"
+```
+
+### Testing with Session
+
+```python
+def test_session(client):
+    # Set session data
+    with client.session_transaction() as session:
+        session["user_id"] = 1
+    
+    # Make request with session
+    response = client.get("/profile")
+    assert response.status_code == 200
+    
+    # Verify session data
+    with client.session_transaction() as session:
+        assert session["user_id"] == 1
+```
+
+### Testing with Context
+
+```python
+def test_request_context(client):
+    with client:
+        response = client.get("/")
+        # Context is preserved
+        assert request.path == "/"
+        assert session.get("key") == "value"
+```
+
+### Testing CLI Commands
+
+```python
+import click
+
+@app.cli.command()
+def hello():
+    """Say hello."""
+    click.echo("Hello, World!")
+
+def test_cli_command(app):
+    runner = app.test_cli_runner()
+    result = runner.invoke(args=["hello"])
+    assert result.exit_code == 0
+    assert "Hello, World!" in result.output
+```
+
+### Testing File Uploads
+
+```python
+import io
+
+def test_upload(client):
+    data = {
+        "file": (io.BytesIO(b"file contents"), "test.txt")
+    }
+    response = client.post("/upload", 
+                          data=data,
+                          content_type="multipart/form-data")
+    assert response.status_code == 200
+```
+
+### Testing Redirects
+
+```python
+def test_redirect(client):
+    # Don't follow redirects
+    response = client.get("/old-url")
+    assert response.status_code == 302
+    assert response.location == "/new-url"
+    
+    # Follow redirects
+    response = client.get("/old-url", follow_redirects=True)
+    assert response.status_code == 200
+    assert response.request.path == "/new-url"
+```
+
+### Custom Test Client
+
+```python
+from flask.testing import FlaskClient
+
+class CustomClient(FlaskClient):
+    def __init__(self, *args, **kwargs):
+        self._auth_token = kwargs.pop("auth_token", None)
+        super().__init__(*args, **kwargs)
+    
+    def open(self, *args, **kwargs):
+        if self._auth_token:
+            headers = kwargs.setdefault("headers", {})
+            headers["Authorization"] = f"Bearer {self._auth_token}"
+        return super().open(*args, **kwargs)
+
+app.test_client_class = CustomClient
+
+def test_authenticated_request():
+    client = app.test_client(auth_token="secret-token")
+    response = client.get("/api/protected")
+    assert response.status_code == 200
+```
+
+## See Also
+
+- [Testing Flask Applications](/testing) - Complete testing guide
+- [Pytest documentation](https://docs.pytest.org/) - Popular testing framework
+- [Click Testing](https://click.palletsprojects.com/testing/) - Click's testing utilities
